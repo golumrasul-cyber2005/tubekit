@@ -54,7 +54,7 @@ label{display:block;font-size:13px;font-weight:650;margin:12px 0 6px}input,texta
 </div>
 </section>
 </main>
-<footer class="footer">TubeKit is an independent creator toolkit and is not affiliated with YouTube or Google.<br>Suggestions are generated locally in your browser; verify keywords and claims before publishing.</footer>
+<footer class="footer">TubeKit is an independent creator toolkit and is not affiliated with YouTube or Google.<br>AI suggestions are generated with Gemini; verify keywords and claims before publishing.</footer>
 </div>
 <script>
 function videoId(raw){
@@ -71,21 +71,32 @@ function showThumb(){
  img.src='https://img.youtube.com/vi/'+encodeURIComponent(id)+'/hqdefault.jpg';
 }
 function clearThumb(){document.getElementById('video').value='';document.getElementById('thumb').style.display='none';document.getElementById('thumbStatus').textContent='';}
-function makeTitles(){
- let t=document.getElementById('topic').value.trim(),k=document.getElementById('keyword').value.trim();if(!t){alert('Enter a video topic first.');return;}
- let a=[t+': A Simple Step-by-Step Guide','How to '+t+' (Beginner-Friendly)','I Tried '+t+' — Here Is What Happened','5 Things to Know About '+t,'The Ultimate Guide to '+t];
- if(k)a.unshift(t+' | '+k+' for Beginners');
- document.getElementById('titles').textContent=a.map((x,i)=>(i+1)+'. '+x).join('\n');
+async function askGemini(task,data,outputId){
+ const output=document.getElementById(outputId);
+ output.textContent='Generating with Gemini…';
+ try{
+  const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,...data})});
+  const result=await response.json();
+  if(!response.ok)throw new Error(result.error||'Request failed.');
+  output.textContent=result.text;
+ }catch(error){
+  output.textContent=error.message||'Could not connect to the AI service. Please try again.';
+ }
 }
-function makeDescription(){
- let t=document.getElementById('descTopic').value.trim(),c=document.getElementById('channel').value.trim()||'[Channel name]';if(!t){alert('Enter a video topic first.');return;}
- document.getElementById('description').textContent='Welcome back to '+c+'!\n\nIn this video, we explore '+t+'. Watch until the end, and let me know your thoughts in the comments.\n\n👍 If you found this helpful, consider liking the video and subscribing for more.\n\nCHAPTERS\n00:00 Introduction\n[Add timestamps]\n\nLINKS & RESOURCES\n[Add your links]\n\nDISCLAIMER\n[Add any relevant disclosure]\n\n#'+t.split(/\s+/).filter(Boolean).slice(0,3).join('').replace(/[^a-z0-9]/gi,'')+' #YouTube';
+async function makeTitles(){
+ const topic=document.getElementById('topic').value.trim(),keyword=document.getElementById('keyword').value.trim();
+ if(!topic){alert('Enter a video topic first.');return;}
+ await askGemini('titles',{topic,keyword},'titles');
 }
-function makeTags(){
- let t=document.getElementById('tagTopic').value.trim();if(!t){alert('Enter a video topic first.');return;}
- let words=t.toLowerCase().split(/[\s,]+/).filter(Boolean),base=t.toLowerCase();
- let tags=[base,base+' tutorial',base+' for beginners','how to '+base,base+' tips','learn '+base,'easy '+base,'best '+base,...words];
- document.getElementById('tags').textContent=[...new Set(tags)].join(', ');
+async function makeDescription(){
+ const topic=document.getElementById('descTopic').value.trim(),channel=document.getElementById('channel').value.trim();
+ if(!topic){alert('Enter a video topic first.');return;}
+ await askGemini('description',{topic,channel},'description');
+}
+async function makeTags(){
+ const topic=document.getElementById('tagTopic').value.trim();
+ if(!topic){alert('Enter a video topic first.');return;}
+ await askGemini('tags',{topic},'tags');
 }
 function copyText(id){let s=document.getElementById(id).textContent;if(!s||s.startsWith('Your ')){alert('Generate something first.');return;}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(s).then(()=>alert('Copied!')).catch(()=>alert('Select and copy the text manually.'));}else{alert('Select and copy the text manually.');}}
 </script>
