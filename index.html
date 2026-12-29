@@ -76,9 +76,13 @@ async function askGemini(task,data,outputId){
  output.textContent='Generating with Gemini…';
  try{
   const response=await fetch('/api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({task,...data})});
-  const result=await response.json();
-  if(!response.ok)throw new Error(result.error||'Request failed.');
-  output.textContent=result.text;
+  let result={};
+  try{result=await response.json();}catch(e){}
+  if(!response.ok){
+   if(response.status===404)throw new Error('Gemini AI needs the TubeKit Vercel deployment. The static GitHub Pages version can still preview thumbnails and use the checklist.');
+   throw new Error(result.error||'AI request failed. Please try again.');
+  }
+  output.textContent=result.text||'Gemini returned an empty response. Please try again.';
  }catch(error){
   output.textContent=error.message||'Could not connect to the AI service. Please try again.';
  }
