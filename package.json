@@ -1,0 +1,15 @@
+{
+  "name": "tubekit",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vercel dev"
+  },
+  "dependencies": {
+    "@google/genai": "^2.0.0"
+  },
+  "devDependencies": {
+    "vercel": "^50.0.0"
+  }
+}
